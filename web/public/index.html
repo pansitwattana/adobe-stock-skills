@@ -353,6 +353,21 @@
     font-weight: 500;
   }
 
+  .copy-all-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-all-btn:hover { color: var(--amber); border-color: var(--amber); }
+  .copy-all-btn.copied { color: var(--green); border-color: var(--green); }
+
   .prompt-list {
     display: none;
     padding: 0 24px 24px;
@@ -635,6 +650,7 @@
             <div class="prompt-file-meta">
               <span>${pf.date}</span>
               <span class="count-badge">${pf.count} prompts</span>
+              <button class="copy-all-btn" onclick="event.stopPropagation(); copyAllPrompts(this, ${idx})">copy all</button>
             </div>
           </div>
           <div class="prompt-list">${items}</div>
@@ -645,6 +661,16 @@
 
   function togglePrompts(el) {
     el.nextElementSibling.classList.toggle("open");
+  }
+
+  function copyAllPrompts(btn, idx) {
+    const pf = allPrompts[idx];
+    const text = pf.prompts.map(p => p.replace(/^\d+\.\s*/, '')).join('\n\n');
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "copied!";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "copy all"; btn.classList.remove("copied"); }, 2000);
+    });
   }
 
   function copyPrompt(btn, text) {
