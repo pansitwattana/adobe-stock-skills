@@ -47,3 +47,14 @@ Distribute the 20 prompts across these 4 categories (5 each):
 3. Every prompt must be at least 3 sentences long, rich with technical keywords
 4. Vary the scenes widely — different angles, settings, lighting, moods, compositions
 5. Think about what SELLS on Adobe Stock — what would a buyer use this for? (ads, blogs, social media, packaging, editorial)
+
+### Save to File
+
+After generating all 20 prompts, save them to a file for future reference:
+
+1. Create the directory `prompts/` in the project root if it doesn't exist
+2. Save the prompts to `prompts/<keyword-slug>-<YYYY-MM-DD>.md` (e.g., `prompts/rice-water-hair-treatment-2026-05-18.md`)
+3. The file should contain:
+   - A header: `# Prompts: <keyword>` and the date
+   - The 20 prompts as a numbered list (same as the output)
+4. Confirm to the user: "Saved to `prompts/<filename>`"
