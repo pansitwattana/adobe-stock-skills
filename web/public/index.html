@@ -263,6 +263,28 @@
     font-weight: 300;
   }
 
+  /* Adobe link button */
+  .adobe-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    margin-left: 8px;
+    transition: all 0.15s;
+    vertical-align: middle;
+  }
+
+  .adobe-link:hover {
+    color: var(--amber);
+    border-color: var(--amber);
+    background: var(--surface-2);
+  }
+
   /* Filter bar */
   .filter-bar {
     display: flex;
@@ -562,7 +584,7 @@
       const dots = [1,2,3].map(n => `<div class="dot ${n <= fitDots ? 'filled' : ''}"></div>`).join("");
       return `
         <tr class="${k.viability === 'noise' ? 'noise' : ''}" style="animation-delay: ${i * 30}ms">
-          <td><span class="keyword-name">${k.keyword}</span><br><span class="source">${k.source}</span></td>
+          <td><span class="keyword-name">${k.keyword}</span><a class="adobe-link" href="https://stock.adobe.com/search?k=${encodeURIComponent(k.keyword)}" target="_blank" rel="noopener">Adobe ↗</a><br><span class="source">${k.source}</span></td>
           <td><span class="count">${k.count.toLocaleString()}</span></td>
           <td><span class="badge ${k.nicheRating}">${k.nicheRating.replace('_', ' ')}</span></td>
           <td><div class="ai-fit"><div class="dots">${dots}</div>${k.aiImageFit}</div></td>
