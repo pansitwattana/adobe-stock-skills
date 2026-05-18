@@ -9,19 +9,21 @@ The user's seed keyword: $ARGUMENTS
 Generate 8-12 keyword variations from the seed. Be CREATIVE but REALISTIC — these must be keywords that a real stock photo buyer (designer, marketer, content creator) would actually search for.
 
 **Expansion strategies — use a MIX of these:**
-- **Niche angle:** Add a specific style, mood, or aesthetic (e.g., "office" → "brutalist office interior")
-- **Context shift:** Place the subject in unexpected but realistic contexts (e.g., "coffee" → "coffee shop rainy window")
-- **Buyer intent:** Think about WHO buys this and WHY (e.g., a wellness brand needs "morning routine soft light", not just "morning")
-- **Trend-aware:** Consider current design trends (minimalist, japandi, cottagecore, Y2K, etc.)
-- **Composition-specific:** Add visual descriptors that AI generates well (flat lay, aerial view, negative space, symmetrical)
-- **Emotional tone:** Add mood keywords (serene, energetic, nostalgic, hopeful)
+- **Who is in the photo:** Add a subject (e.g., "remote work" → "woman working from home", "team video call")
+- **Where it happens:** Add a setting (e.g., "remote work" → "home office setup", "working at cafe")
+- **What's the use case:** Think about what article/ad/blog this goes on (e.g., "remote work" → "online meeting", "digital workspace")
+- **Specific scene:** Describe a moment a buyer can picture (e.g., "remote work" → "laptop on kitchen table", "working on couch")
+- **Trend variation:** Add a trendy but natural modifier (e.g., "remote work" → "hybrid work office", "coworking space modern")
 
-**Rules:**
-- Each keyword should be 2-5 words — specific enough to be niche, broad enough to have real demand
-- NO gibberish or keyword-stuffed phrases
-- NO overly generic keywords (those will be saturated)
-- Every keyword must pass the "would a designer search this?" test
-- Focus on what AI image generators do WELL (clean compositions, lifestyle, abstract, conceptual)
+**CRITICAL RULES — keyword quality:**
+- Keywords must be NATURAL SEARCH TERMS — what a real person would type into a search box
+- Think like a Google search, NOT like an AI art prompt
+- 2-4 simple, common words that make sense together
+- NO artsy jargon: avoid "negative space", "aerial view", "flat lay", "abstract", "concept", "aesthetic"
+- NO keyword stuffing or forced combinations
+- Test: "Would a marketing manager type this into Adobe Stock?" If no, discard it
+- GOOD examples: "woman laptop cafe", "home office setup", "online team meeting", "dog friendly office"
+- BAD examples: "remote team collaboration abstract", "minimalist workspace zen aesthetic", "laptop morning light golden hour"
 
 ### Phase 2: Cross-Check on Adobe Stock
 
