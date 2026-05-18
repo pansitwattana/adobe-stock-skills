@@ -59,6 +59,21 @@ app.get("/api/prompts", async (_req, res) => {
   }
 });
 
+// API: Auto-research results (round1 + round2)
+app.get("/api/auto-research", async (_req, res) => {
+  try {
+    const round1Raw = await fs.readFile(path.join(DATA_DIR, "auto-research-round1.json"), "utf-8");
+    const allRaw = await fs.readFile(path.join(DATA_DIR, "auto-research-all.json"), "utf-8");
+    const round1 = JSON.parse(round1Raw);
+    const all = JSON.parse(allRaw);
+    const round1Keywords = new Set(round1.map((r) => r.keyword));
+    const round2 = all.filter((a) => !round1Keywords.has(a.keyword));
+    res.json({ round1, round2 });
+  } catch {
+    res.json({ round1: [], round2: [] });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Stock Research Dashboard → http://localhost:${PORT}`);
 });

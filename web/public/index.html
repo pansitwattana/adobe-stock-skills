@@ -368,6 +368,117 @@
   .copy-all-btn:hover { color: var(--amber); border-color: var(--amber); }
   .copy-all-btn.copied { color: var(--green); border-color: var(--green); }
 
+  /* Auto-Research sub-tabs */
+  .ar-round-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ar-tab {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    padding: 10px 20px;
+    cursor: pointer;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    transition: all 0.2s;
+  }
+
+  .ar-tab:hover { color: var(--text-dim); }
+  .ar-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+  /* Auto-Research topic group */
+  .ar-topic {
+    margin-bottom: 28px;
+  }
+
+  .ar-topic-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ar-topic-name {
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--text);
+  }
+
+  .ar-topic-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .ar-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 110px 200px;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(42,42,48,0.5);
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .ar-row:hover { background: var(--surface); }
+
+  .ar-row .kw {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .ar-row .kw a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 10px;
+    margin-left: 6px;
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    transition: all 0.15s;
+  }
+
+  .ar-row .kw a:hover { color: var(--amber); border-color: var(--amber); }
+
+  .ar-summary {
+    display: flex;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .ar-summary-card {
+    background: var(--surface);
+    padding: 16px 20px;
+    flex: 1;
+    text-align: center;
+  }
+
+  .ar-summary-card .label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .ar-summary-card .val {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 600;
+  }
+
   /* Copy modal */
   .copy-modal-overlay {
     display: none;
@@ -547,6 +658,7 @@
   <div class="tabs animate-in">
     <button class="tab active" data-tab="keywords">Keywords</button>
     <button class="tab" data-tab="prompts">Prompts</button>
+    <button class="tab" data-tab="autoresearch">Auto-Research</button>
   </div>
 
   <!-- Keywords Panel -->
@@ -571,6 +683,16 @@
   <div class="panel" id="panel-prompts">
     <div id="prompts-list"></div>
   </div>
+
+  <!-- Auto-Research Panel -->
+  <div class="panel" id="panel-autoresearch">
+    <div class="ar-round-tabs">
+      <button class="ar-tab active" data-round="1">Round 1 — Broad Scan</button>
+      <button class="ar-tab" data-round="2">Round 2 — Drill Down</button>
+      <button class="ar-tab" data-round="all">All Combined</button>
+    </div>
+    <div id="ar-content"></div>
+  </div>
 </div>
 
 <!-- Copy Modal -->
@@ -588,23 +710,29 @@
 <script>
   let allKeywords = [];
   let allPrompts = [];
+  let arData = { round1: [], round2: [] };
+  let arRound = "1";
   let currentFilter = "all";
   let sortCol = "count";
   let sortAsc = true;
 
   // Fetch data
   async function init() {
-    const [keywords, prompts, config] = await Promise.all([
+    const [keywords, prompts, config, autoResearch] = await Promise.all([
       fetch("/api/keywords").then(r => r.json()),
       fetch("/api/prompts").then(r => r.json()),
       fetch("/api/config").then(r => r.json()),
+      fetch("/api/auto-research").then(r => r.json()),
     ]);
     allKeywords = keywords;
     allPrompts = prompts;
+    arData = autoResearch;
     renderStats(keywords);
     renderFilters();
     renderKeywords();
     renderPrompts();
+    renderAutoResearch();
+    initArTabs();
   }
 
   function renderStats(keywords) {
@@ -793,6 +921,91 @@
       renderKeywords();
     });
   });
+
+  // Auto-Research rendering
+  function initArTabs() {
+    document.querySelectorAll(".ar-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".ar-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        arRound = tab.dataset.round;
+        renderAutoResearch();
+      });
+    });
+  }
+
+  function renderAutoResearch() {
+    const container = document.getElementById("ar-content");
+    let data;
+    if (arRound === "1") data = arData.round1;
+    else if (arRound === "2") data = arData.round2;
+    else data = [...arData.round1, ...arData.round2];
+
+    if (data.length === 0) {
+      container.innerHTML = '<div class="empty">No auto-research data found. Run /stock-auto-research first.</div>';
+      return;
+    }
+
+    // Summary stats
+    const highNiche = data.filter(d => d.count < 2000).length;
+    const medium = data.filter(d => d.count >= 2000 && d.count < 15000).length;
+    const moderate = data.filter(d => d.count >= 15000 && d.count < 50000).length;
+    const saturated = data.filter(d => d.count >= 50000).length;
+
+    let html = `
+      <div class="ar-summary animate-in">
+        <div class="ar-summary-card"><div class="label">Keywords</div><div class="val" style="color:var(--amber)">${data.length}</div></div>
+        <div class="ar-summary-card"><div class="label">High Niche</div><div class="val" style="color:var(--green)">${highNiche}</div></div>
+        <div class="ar-summary-card"><div class="label">Medium</div><div class="val" style="color:var(--blue)">${medium}</div></div>
+        <div class="ar-summary-card"><div class="label">Moderate</div><div class="val" style="color:var(--orange)">${moderate}</div></div>
+        <div class="ar-summary-card"><div class="label">Saturated</div><div class="val" style="color:var(--red)">${saturated}</div></div>
+      </div>
+    `;
+
+    // Group by topic
+    const byTopic = {};
+    for (const d of data) {
+      const t = d.topic || "unknown";
+      if (!byTopic[t]) byTopic[t] = [];
+      byTopic[t].push(d);
+    }
+
+    // Sort topics by number of high-niche hits (best first)
+    const topicOrder = Object.keys(byTopic).sort((a, b) => {
+      const aHigh = byTopic[a].filter(d => d.count < 2000).length;
+      const bHigh = byTopic[b].filter(d => d.count < 2000).length;
+      return bHigh - aHigh;
+    });
+
+    for (const topic of topicOrder) {
+      const keywords = byTopic[topic].sort((a, b) => a.count - b.count);
+      const topicHigh = keywords.filter(d => d.count < 2000).length;
+      html += '<div class="ar-topic animate-in">';
+      html += '<div class="ar-topic-header">';
+      html += '<span class="ar-topic-name">' + topic + '</span>';
+      html += '<span class="ar-topic-count">' + keywords.length + ' keywords · ' + topicHigh + ' high niche</span>';
+      html += '</div>';
+
+      for (const k of keywords) {
+        let tier, tierColor;
+        if (k.count < 2000) { tier = "high niche"; tierColor = "var(--green)"; }
+        else if (k.count < 15000) { tier = "medium"; tierColor = "var(--blue)"; }
+        else if (k.count < 50000) { tier = "moderate"; tierColor = "var(--orange)"; }
+        else { tier = "saturated"; tierColor = "var(--red)"; }
+
+        html += '<div class="ar-row">';
+        html += '<div class="kw">' + k.keyword + '<a href="https://stock.adobe.com/search?k=' + encodeURIComponent(k.keyword) + '" target="_blank" rel="noopener">Adobe ↗</a></div>';
+        html += '<span class="count" style="color:var(--text-dim)">' + (k.count !== undefined ? k.count.toLocaleString() : 'ERR') + '</span>';
+        html += '<span class="badge" style="background:' + tierColor + '22; color:' + tierColor + '; padding:3px 10px; font-size:10px; letter-spacing:1px; text-transform:uppercase">' + tier + '</span>';
+        html += '<span style="color:var(--text-muted); font-size:11px">' + (k.scrapedAt ? new Date(k.scrapedAt).toLocaleTimeString() : '') + '</span>';
+        html += '</div>';
+      }
+
+      html += '</div>';
+    }
+
+    container.innerHTML = html;
+  }
 
   init();
 </script>
