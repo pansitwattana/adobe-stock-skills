@@ -21,9 +21,10 @@ Generate 8-12 keyword variations from the seed. Be CREATIVE but REALISTIC — th
 - 2-4 simple, common words that make sense together
 - NO artsy jargon: avoid "negative space", "aerial view", "flat lay", "abstract", "concept", "aesthetic"
 - NO keyword stuffing or forced combinations
+- NO brand names or trademarks (Olaplex, Dyson, CoolSculpting, Botox, etc.) — AI-generated images with brand associations can't be sold as stock. Use generic terms instead (e.g., "bond repair hair" not "olaplex treatment", "vacuum hair dryer" not "dyson airwrap")
 - Test: "Would a marketing manager type this into Adobe Stock?" If no, discard it
-- GOOD examples: "woman laptop cafe", "home office setup", "online team meeting", "dog friendly office"
-- BAD examples: "remote team collaboration abstract", "minimalist workspace zen aesthetic", "laptop morning light golden hour"
+- GOOD examples: "woman laptop cafe", "home office setup", "online team meeting", "bond repair hair"
+- BAD examples: "olaplex treatment", "dyson hair dryer", "minimalist workspace zen aesthetic"
 
 ### Phase 2: Cross-Check on Adobe Stock
 

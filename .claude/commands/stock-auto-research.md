@@ -44,6 +44,7 @@ Run the auto-research script. This uses a Node.js script that does ALL scraping 
 - Natural search terms a buyer would type
 - 2-4 simple words
 - No artsy jargon
+- NO brand names or trademarks (Olaplex, Dyson, CoolSculpting, Botox, etc.) — AI-generated images with brand names can't be sold as stock. Always use generic terms instead (e.g., "bond repair hair" not "olaplex", "lip filler injection" not "juvederm")
 - Mix of: who/where/what/scene/trend angles
 
 **Step 2:** Run the scraping script to check all keywords at once:
