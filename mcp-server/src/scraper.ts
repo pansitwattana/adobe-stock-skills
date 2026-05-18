@@ -40,11 +40,21 @@ export function parseResultCount(html: string): number | null {
     }
   }
 
-  // Strategy 2: Look for nb_results in embedded JSON (script tags)
+  // Strategy 2: Look for result count in embedded JSON (script tags or inline)
+  // Adobe Stock uses "total_results" and "nb_results" in their JS data
   const scripts = $("script");
   for (let i = 0; i < scripts.length; i++) {
     const scriptContent = $(scripts[i]).html();
     if (scriptContent) {
+      // Try total_results first (found in search_pagination JSON)
+      const totalResultsMatch = scriptContent.match(/"total_results"\s*:\s*(\d+)/);
+      if (totalResultsMatch) {
+        const parsed = parseInt(totalResultsMatch[1], 10);
+        if (!isNaN(parsed)) {
+          return parsed;
+        }
+      }
+      // Also try nb_results
       const nbResultsMatch = scriptContent.match(/"nb_results"\s*:\s*(\d+)/);
       if (nbResultsMatch) {
         const parsed = parseInt(nbResultsMatch[1], 10);
@@ -52,6 +62,16 @@ export function parseResultCount(html: string): number | null {
           return parsed;
         }
       }
+    }
+  }
+
+  // Strategy 2b: Search the full HTML for total_results (may be in inline scripts or data)
+  const fullHtml = $.html();
+  const totalInline = fullHtml.match(/"total_results"\s*:\s*(\d+)/);
+  if (totalInline) {
+    const parsed = parseInt(totalInline[1], 10);
+    if (!isNaN(parsed)) {
+      return parsed;
     }
   }
 
@@ -157,32 +177,17 @@ export interface ScrapeError {
 
 /**
  * Fetch Adobe Stock search page and extract result count.
- *
- * Note: Adobe Stock uses DataDome bot protection. This function may fail
- * if the request is blocked. In production, consider using a headless browser
- * or rotating proxies to bypass protection.
+ * Uses Playwright to render the page in a headless browser,
+ * bypassing DataDome bot protection.
  */
 export async function searchAdobeStock(keyword: string): Promise<ScrapeSuccess | ScrapeError> {
+  const { fetchRenderedHtml } = await import("./browser.js");
+
   const encodedKeyword = encodeURIComponent(keyword);
   const url = `https://stock.adobe.com/search?k=${encodedKeyword}`;
 
   try {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.5",
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache",
-      },
-    });
-
-    if (!response.ok) {
-      return { keyword, error: `HTTP ${response.status}: ${response.statusText}` };
-    }
-
-    const html = await response.text();
+    const html = await fetchRenderedHtml(url);
     const count = parseResultCount(html);
 
     if (count === null) {
@@ -200,6 +205,6 @@ export async function searchAdobeStock(keyword: string): Promise<ScrapeSuccess |
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return { keyword, error: `Fetch failed: ${message}` };
+    return { keyword, error: `Scrape failed: ${message}` };
   }
 }

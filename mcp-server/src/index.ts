@@ -169,4 +169,17 @@ async function main() {
   await server.connect(transport);
 }
 
+// Clean up browser on exit
+process.on("SIGINT", async () => {
+  const { closeBrowser } = await import("./browser.js");
+  await closeBrowser();
+  process.exit(0);
+});
+
+process.on("SIGTERM", async () => {
+  const { closeBrowser } = await import("./browser.js");
+  await closeBrowser();
+  process.exit(0);
+});
+
 main().catch(console.error);

@@ -61,6 +61,31 @@ describe("parseResultCount", () => {
       const count = parseResultCount(html);
       expect(count).toBe(8432);
     });
+
+    it("extracts count from total_results in search_pagination JSON", () => {
+      // Adobe Stock embeds total_results in inline JSON data
+      const html = `
+        <html><body>
+          <script>window.__STORE__={"search_pagination":{"total_results":36030865}}</script>
+          <div>Search results</div>
+        </body></html>
+      `;
+      const count = parseResultCount(html);
+      expect(count).toBe(36030865);
+    });
+
+    it("extracts count from total_results in inline script with other data", () => {
+      // total_results embedded within a larger script block
+      const html = `
+        <html><body>
+          <script>var config = {"ui":"v2"};</script>
+          <script>window.searchState={"filters":{},"search_pagination":{"total_results":1542,"page":1}};</script>
+          <div id="app">Loading...</div>
+        </body></html>
+      `;
+      const count = parseResultCount(html);
+      expect(count).toBe(1542);
+    });
   });
 
   describe("with varying count formats", () => {
