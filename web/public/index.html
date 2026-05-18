@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Research Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=JetBrains+Mono:wght@300;400;500;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface-2: #1a1a1e;
+    --surface-3: #222228;
+    --border: #2a2a30;
+    --text: #e8e6e3;
+    --text-dim: #8a8a8f;
+    --text-muted: #55555a;
+    --amber: #d4a043;
+    --amber-dim: #a07830;
+    --green: #3dd68c;
+    --green-dim: #1a4a35;
+    --red: #e05555;
+    --red-dim: #4a1a1a;
+    --blue: #5b9bd5;
+    --blue-dim: #1a2a4a;
+    --orange: #d4843a;
+    --orange-dim: #4a2a1a;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'Outfit', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 300;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 32px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  header h1 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--amber);
+    letter-spacing: -0.5px;
+  }
+
+  header .subtitle {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 300;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    padding: 24px;
+    text-align: center;
+  }
+
+  .stat-card .label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-card .value {
+    font-family: var(--font-mono);
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -1px;
+  }
+
+  .stat-card .value.amber { color: var(--amber); }
+  .stat-card .value.green { color: var(--green); }
+  .stat-card .value.blue { color: var(--blue); }
+  .stat-card .value.orange { color: var(--orange); }
+  .stat-card .value.red { color: var(--red); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 12px 24px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+
+  .tab:hover { color: var(--text-dim); }
+  .tab.active {
+    color: var(--amber);
+    border-bottom-color: var(--amber);
+  }
+
+  /* Panel visibility */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Keywords Table */
+  .keywords-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .keywords-table thead th {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .keywords-table thead th:hover { color: var(--text-dim); }
+  .keywords-table thead th.sorted { color: var(--amber); }
+  .keywords-table thead th .arrow { margin-left: 4px; font-size: 8px; }
+
+  .keywords-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .keywords-table tbody tr:hover { background: var(--surface); }
+  .keywords-table tbody tr.noise { opacity: 0.4; }
+
+  .keywords-table td {
+    padding: 14px 16px;
+    vertical-align: top;
+  }
+
+  .keyword-name {
+    font-weight: 500;
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .count {
+    font-weight: 400;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Niche badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-radius: 2px;
+  }
+
+  .badge.high_niche { background: var(--green-dim); color: var(--green); }
+  .badge.medium_niche { background: var(--blue-dim); color: var(--blue); }
+  .badge.moderate { background: var(--orange-dim); color: var(--orange); }
+  .badge.saturated { background: var(--red-dim); color: var(--red); }
+
+  /* AI Fit indicator */
+  .ai-fit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .ai-fit .dots { display: flex; gap: 3px; }
+  .ai-fit .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--surface-3);
+  }
+  .ai-fit .dot.filled { background: var(--amber); }
+
+  /* Assessment tooltip */
+  .assessment {
+    max-width: 300px;
+    font-size: 11px;
+    font-weight: 300;
+    font-family: var(--font-body);
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* Source badge */
+  .source {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 300;
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover { color: var(--text-dim); border-color: var(--text-muted); }
+  .filter-btn.active { color: var(--amber); border-color: var(--amber); background: var(--surface-2); }
+
+  /* Prompts Section */
+  .prompt-file {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .prompt-file-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .prompt-file-header:hover { background: var(--surface-2); }
+
+  .prompt-file-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    color: var(--text);
+  }
+
+  .prompt-file-meta {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .prompt-file-meta span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .prompt-file-meta .count-badge {
+    background: var(--amber-dim);
+    color: var(--amber);
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .prompt-list {
+    display: none;
+    padding: 0 24px 24px;
+  }
+
+  .prompt-list.open { display: block; }
+
+  .prompt-item {
+    padding: 16px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .prompt-number {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    min-width: 28px;
+    padding-top: 2px;
+  }
+
+  .prompt-text {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--text-dim);
+    line-height: 1.7;
+    flex: 1;
+  }
+
+  .prompt-text .params {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--amber-dim);
+    margin-left: 4px;
+  }
+
+  .prompt-copy {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .prompt-copy:hover { color: var(--amber); border-color: var(--amber); }
+  .prompt-copy.copied { color: var(--green); border-color: var(--green); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 80px 0;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in {
+    animation: fadeIn 0.4s ease-out both;
+  }
+
+  .keywords-table tbody tr {
+    animation: fadeIn 0.3s ease-out both;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .container { padding: 24px 16px; }
+    .assessment { display: none; }
+  }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    header { flex-direction: column; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="animate-in">
+    <h1>Stock Research Terminal</h1>
+    <span class="subtitle">Adobe Stock &middot; Keyword Niche Analysis</span>
+  </header>
+
+  <div class="stats-grid animate-in" id="stats"></div>
+
+  <div class="tabs animate-in">
+    <button class="tab active" data-tab="keywords">Keywords</button>
+    <button class="tab" data-tab="prompts">Prompts</button>
+  </div>
+
+  <!-- Keywords Panel -->
+  <div class="panel active" id="panel-keywords">
+    <div class="filter-bar" id="filters"></div>
+    <table class="keywords-table">
+      <thead>
+        <tr>
+          <th data-sort="keyword">Keyword <span class="arrow"></span></th>
+          <th data-sort="count">Count <span class="arrow"></span></th>
+          <th data-sort="nicheRating">Niche <span class="arrow"></span></th>
+          <th data-sort="aiImageFit">AI Fit <span class="arrow"></span></th>
+          <th data-sort="viability">Viable <span class="arrow"></span></th>
+          <th>Assessment</th>
+        </tr>
+      </thead>
+      <tbody id="keywords-body"></tbody>
+    </table>
+  </div>
+
+  <!-- Prompts Panel -->
+  <div class="panel" id="panel-prompts">
+    <div id="prompts-list"></div>
+  </div>
+</div>
+
+<script>
+  let allKeywords = [];
+  let allPrompts = [];
+  let currentFilter = "all";
+  let sortCol = "count";
+  let sortAsc = true;
+
+  // Fetch data
+  async function init() {
+    const [keywords, prompts, config] = await Promise.all([
+      fetch("/api/keywords").then(r => r.json()),
+      fetch("/api/prompts").then(r => r.json()),
+      fetch("/api/config").then(r => r.json()),
+    ]);
+    allKeywords = keywords;
+    allPrompts = prompts;
+    renderStats(keywords);
+    renderFilters();
+    renderKeywords();
+    renderPrompts();
+  }
+
+  function renderStats(keywords) {
+    const viable = keywords.filter(k => k.viability === "real");
+    const high = viable.filter(k => k.nicheRating === "high_niche").length;
+    const medium = viable.filter(k => k.nicheRating === "medium_niche").length;
+    const moderate = viable.filter(k => k.nicheRating === "moderate").length;
+    const saturated = viable.filter(k => k.nicheRating === "saturated").length;
+
+    document.getElementById("stats").innerHTML = `
+      <div class="stat-card">
+        <div class="label">Total Keywords</div>
+        <div class="value amber">${keywords.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">High Niche</div>
+        <div class="value green">${high}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Medium Niche</div>
+        <div class="value blue">${medium}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Moderate</div>
+        <div class="value orange">${moderate}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Saturated</div>
+        <div class="value red">${saturated}</div>
+      </div>
+    `;
+  }
+
+  function renderFilters() {
+    const filters = ["all", "high_niche", "medium_niche", "moderate", "saturated", "noise"];
+    const labels = { all: "All", high_niche: "High Niche", medium_niche: "Medium Niche", moderate: "Moderate", saturated: "Saturated", noise: "Noise" };
+    document.getElementById("filters").innerHTML = filters.map(f =>
+      `<button class="filter-btn ${f === currentFilter ? 'active' : ''}" data-filter="${f}">${labels[f]}</button>`
+    ).join("");
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        renderFilters();
+        renderKeywords();
+      });
+    });
+  }
+
+  function renderKeywords() {
+    let filtered = [...allKeywords];
+    if (currentFilter === "noise") {
+      filtered = filtered.filter(k => k.viability === "noise");
+    } else if (currentFilter !== "all") {
+      filtered = filtered.filter(k => k.nicheRating === currentFilter && k.viability === "real");
+    }
+
+    const order = { high_niche: 0, medium_niche: 1, moderate: 2, saturated: 3 };
+    const fitOrder = { high: 3, medium: 2, low: 1 };
+
+    filtered.sort((a, b) => {
+      let va, vb;
+      if (sortCol === "count") { va = a.count; vb = b.count; }
+      else if (sortCol === "keyword") { va = a.keyword; vb = b.keyword; }
+      else if (sortCol === "nicheRating") { va = order[a.nicheRating] ?? 9; vb = order[b.nicheRating] ?? 9; }
+      else if (sortCol === "aiImageFit") { va = fitOrder[a.aiImageFit] ?? 0; vb = fitOrder[b.aiImageFit] ?? 0; }
+      else if (sortCol === "viability") { va = a.viability; vb = b.viability; }
+      else { va = a[sortCol]; vb = b[sortCol]; }
+
+      if (typeof va === "string") return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      return sortAsc ? va - vb : vb - va;
+    });
+
+    const tbody = document.getElementById("keywords-body");
+    tbody.innerHTML = filtered.map((k, i) => {
+      const fitDots = { high: 3, medium: 2, low: 1 }[k.aiImageFit] || 0;
+      const dots = [1,2,3].map(n => `<div class="dot ${n <= fitDots ? 'filled' : ''}"></div>`).join("");
+      return `
+        <tr class="${k.viability === 'noise' ? 'noise' : ''}" style="animation-delay: ${i * 30}ms">
+          <td><span class="keyword-name">${k.keyword}</span><br><span class="source">${k.source}</span></td>
+          <td><span class="count">${k.count.toLocaleString()}</span></td>
+          <td><span class="badge ${k.nicheRating}">${k.nicheRating.replace('_', ' ')}</span></td>
+          <td><div class="ai-fit"><div class="dots">${dots}</div>${k.aiImageFit}</div></td>
+          <td><span style="color: ${k.viability === 'real' ? 'var(--green)' : 'var(--red)'}">${k.viability}</span></td>
+          <td><span class="assessment">${k.aiAssessment || '—'}</span></td>
+        </tr>
+      `;
+    }).join("");
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty">No keywords match this filter</div></td></tr>`;
+    }
+
+    // Update sort headers
+    document.querySelectorAll(".keywords-table thead th[data-sort]").forEach(th => {
+      th.classList.toggle("sorted", th.dataset.sort === sortCol);
+      th.querySelector(".arrow").textContent = th.dataset.sort === sortCol ? (sortAsc ? "▲" : "▼") : "";
+    });
+  }
+
+  function renderPrompts() {
+    const container = document.getElementById("prompts-list");
+    if (allPrompts.length === 0) {
+      container.innerHTML = `<div class="empty">No prompt files found in prompts/</div>`;
+      return;
+    }
+
+    container.innerHTML = allPrompts.map((pf, idx) => {
+      const items = pf.prompts.map((p, i) => {
+        const paramMatch = p.match(/(--ar\s.+)$/);
+        const text = paramMatch ? p.slice(0, paramMatch.index).trim() : p;
+        const params = paramMatch ? paramMatch[1] : "";
+        const num = p.match(/^(\d+)\./)?.[1] || (i + 1);
+        const cleanText = text.replace(/^\d+\.\s*/, "");
+        return `
+          <div class="prompt-item">
+            <span class="prompt-number">${num}.</span>
+            <span class="prompt-text">${cleanText}${params ? ` <span class="params">${params}</span>` : ''}</span>
+            <button class="prompt-copy" onclick="copyPrompt(this, ${JSON.stringify(p.replace(/^\d+\.\s*/, "")).replace(/"/g, '&quot;')})">copy</button>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="prompt-file animate-in" style="animation-delay: ${idx * 100}ms">
+          <div class="prompt-file-header" onclick="togglePrompts(this)">
+            <span class="prompt-file-title">${pf.title}</span>
+            <div class="prompt-file-meta">
+              <span>${pf.date}</span>
+              <span class="count-badge">${pf.count} prompts</span>
+            </div>
+          </div>
+          <div class="prompt-list">${items}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function togglePrompts(el) {
+    el.nextElementSibling.classList.toggle("open");
+  }
+
+  function copyPrompt(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "copied";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "copy"; btn.classList.remove("copied"); }, 1500);
+    });
+  }
+
+  // Tab switching
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById(`panel-${tab.dataset.tab}`).classList.add("active");
+    });
+  });
+
+  // Sortable columns
+  document.querySelectorAll(".keywords-table thead th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => {
+      const col = th.dataset.sort;
+      if (sortCol === col) { sortAsc = !sortAsc; }
+      else { sortCol = col; sortAsc = true; }
+      renderKeywords();
+    });
+  });
+
+  init();
+</script>
+
+</body>
+</html>
